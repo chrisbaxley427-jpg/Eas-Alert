@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <title>EAS Alert Text Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #121e30;
+      --panel-soft: #17263b;
+      --line: #2a3b54;
+      --text: #eef4fc;
+      --muted: #a7b6ca;
+      --accent: #ffbf47;
+      --blue: #70b7ff;
+      --danger: #ff7878;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 18px;
+      background: radial-gradient(ellipse at 50% -10%, #1b3454 0, var(--bg) 58%);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(940px, 100%); margin: 0 auto; }
+    header { margin: 0 0 24px; }
+    .eyebrow { color: var(--accent); font-size: .76rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 5px 0 8px; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+    header p { max-width: 680px; margin: 0; color: var(--muted); }
+    .notice {
+      margin: 22px 0;
+      padding: 13px 16px;
+      border: 1px solid #7d5c21;
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      background: #2a2419;
+      color: #ffedc8;
+      font-size: .92rem;
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .panel { padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 16px 40px #0003; }
+    h2 { margin: 0 0 17px; font-size: 1.12rem; }
+    .field { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 6px; color: #dce8f7; font-size: .9rem; font-weight: 650; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #3b506c;
+      border-radius: 8px;
+      outline: none;
+      background: #0d1726;
+      color: var(--text);
+      font: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #70b7ff24; }
+    textarea { min-height: 86px; resize: vertical; }
+    .hint, #county-status { display: block; margin-top: 5px; color: var(--muted); font-size: .8rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { min-height: 43px; padding: 10px 15px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 750; }
+    button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .primary { width: 100%; margin-top: 4px; background: var(--accent); color: #201707; }
+    .primary:hover { background: #ffd273; }
+    .secondary { background: #263a55; color: var(--text); }
+    .secondary:hover { background: #314b6d; }
+    .output-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .output-head h2 { margin: 0; }
+    #output { min-height: 325px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .footnote { margin: 17px 0 0; color: var(--muted); font-size: .82rem; }
+    #copy-status { min-height: 1.3em; margin: 8px 0 0; color: #a8e7c2; font-size: .85rem; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .panel { padding: 18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Practice tool</div>
+      <h1>EAS Alert Text Generator</h1>
+      <p>Choose a state and county, add alert details, and create a clear, ready-to-edit sample message.</p>
+    </header>
+
+    <div class="notice"><strong>Simulation only:</strong> This tool creates sample text, not an official Emergency Alert System message. It does not send alerts, create SAME codes, or connect to broadcasters. Never use generated text to impersonate an official alert.</div>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="details-title">
+        <h2 id="details-title">Alert details</h2>
+        <form id="alert-form">
+          <div class="row">
+            <div class="field">
+              <label for="state">State</label>
+              <select id="state" required><option value="">Choose a state</option></select>
+            </div>
+            <div class="field">
+              <label for="county">County</label>
+              <select id="county" required disabled><option value="">Choose a state first</option></select>
+              <span id="county-status" aria-live="polite">County list loads from the U.S. Census Bureau.</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="event">Alert type</label>
+            <select id="event" required>
+              <option value="Tornado Warning">Tornado Warning</option>
+              <option value="Flash Flood Warning">Flash Flood Warning</option>
+              <option value="Severe Thunderstorm Warning">Severe Thunderstorm Warning</option>
+              <option value="Winter Storm Warning">Winter Storm Warning</option>
+              <option value="Flood Warning">Flood Warning</option>
+              <option value="Wildfire Evacuation Notice">Wildfire Evacuation Notice</option>
+              <option value="Emergency Information">Emergency Information</option>
+              <option value="Test Message">Test Message</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="duration">Duration (minutes)</label>
+              <input id="duration" type="number" min="1" max="1440" value="30" required>
+            </div>
+            <div class="field">
+              <label for="issued-by">Issued by</label>
+              <input id="issued-by" maxlength="80" placeholder="e.g. Local emergency management">
+            </div>
+          </div>
+          <div class="field">
+            <label for="instructions">Safety instructions</label>
+            <textarea id="instructions" maxlength="500" placeholder="Enter concise safety guidance. Example: Move indoors and stay away from windows."></textarea>
+            <span class="hint">Keep instructions clear and specific. Do not include unverified claims.</span>
+          </div>
+          <button class="primary" type="submit">Generate sample alert</button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="output-title">
+        <div class="output-head">
+          <h2 id="output-title">Generated text</h2>
+          <button class="secondary" id="copy" type="button">Copy</button>
+        </div>
+        <textarea id="output" aria-label="Generated sample alert" readonly placeholder="Your sample alert will appear here."></textarea>
+        <p id="copy-status" aria-live="polite"></p>
+        <p class="footnote">County names are provided by the U.S. Census Bureau. This sample is for writing and training practice only; it is not an official alert format.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const states = [
+      ['Alabama','01'],['Alaska','02'],['Arizona','04'],['Arkansas','05'],['California','06'],['Colorado','08'],['Connecticut','09'],['Delaware','10'],['District of Columbia','11'],['Florida','12'],['Georgia','13'],['Hawaii','15'],['Idaho','16'],['Illinois','17'],['Indiana','18'],['Iowa','19'],['Kansas','20'],['Kentucky','21'],['Louisiana','22'],['Maine','23'],['Maryland','24'],['Massachusetts','25'],['Michigan','26'],['Minnesota','27'],['Mississippi','28'],['Missouri','29'],['Montana','30'],['Nebraska','31'],['Nevada','32'],['New Hampshire','33'],['New Jersey','34'],['New Mexico','35'],['New York','36'],['North Carolina','37'],['North Dakota','38'],['Ohio','39'],['Oklahoma','40'],['Oregon','41'],['Pennsylvania','42'],['Rhode Island','44'],['South Carolina','45'],['South Dakota','46'],['Tennessee','47'],['Texas','48'],['Utah','49'],['Vermont','50'],['Virginia','51'],['Washington','53'],['West Virginia','54'],['Wisconsin','55'],['Wyoming','56']
+    ];
+    const stateSelect = document.querySelector('#state');
+    const countySelect = document.querySelector('#county');
+    const countyStatus = document.querySelector('#county-status');
+    const form = document.querySelector('#alert-form');
+    const output = document.querySelector('#output');
+    let loadToken = 0;
+
+    for (const [name, code] of states) {
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = name;
+      stateSelect.append(option);
+    }
+
+    stateSelect.addEventListener('change', async () => {
+      const token = ++loadToken;
+      const stateCode = stateSelect.value;
+      countySelect.replaceChildren(new Option(stateCode ? 'Loading counties…' : 'Choose a state first', ''));
+      countySelect.disabled = true;
+      countyStatus.textContent = '';
+      if (!stateCode) return;
+      try {
+        const url = `https://api.census.gov/data/2020/dec/pl?get=NAME&for=county:*&in=state:${encodeURIComponent(stateCode)}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('County list could not be loaded.');
+        const rows = await response.json();
+        if (token !== loadToken) return;
+        countySelect.replaceChildren(new Option('Choose a county', ''));
+        for (const row of rows.slice(1)) {
+          const fullName = row[0];
+          const countyName = fullName.split(',')[0].replace(/ (County|Borough|Census Area|Parish|Municipality|City and Borough|Municipio|city)$/i, '');
+          countySelect.add(new Option(countyName, countyName));
+        }
+        countySelect.disabled = false;
+        countyStatus.textContent = `${rows.length - 1} county/county-equivalent options loaded.`;
+      } catch (error) {
+        if (token !== loadToken) return;
+        countySelect.replaceChildren(new Option('Could not load counties', ''));
+        countyStatus.textContent = 'County lookup is temporarily unavailable. Check your connection and choose the state again.';
+      }
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const stateName = states.find(([, code]) => code === stateSelect.value)?.[0];
+      const county = countySelect.value;
+      const eventType = document.querySelector('#event').value;
+      const duration = Number(document.querySelector('#duration').value);
+      const issuer = document.querySelector('#issued-by').value.trim() || 'Local emergency management';
+      const instructions = document.querySelector('#instructions').value.trim() || 'Monitor official local sources for updates and follow instructions from emergency services.';
+      const issuedAt = new Date();
+      const endAt = new Date(issuedAt.getTime() + duration * 60_000);
+      const dateTime = (date) => date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      output.value = [
+        '*** SIMULATED ALERT — NOT AN OFFICIAL EAS MESSAGE ***',
+        '',
+        `${eventType.toUpperCase()} — ${county} County, ${stateName}`,
+        `Issued by: ${issuer}`,
+        `Issued: ${dateTime(issuedAt)}`,
+        `Sample expires: ${dateTime(endAt)}`,
+        '',
+        `${issuer} has issued a simulated ${eventType.toLowerCase()} for ${county} County, ${stateName}.`,
+        '',
+        'SAFETY INFORMATION:',
+        instructions,
+        '',
+        'This is a fictional practice message. For real emergencies, follow instructions from local authorities and official alerting channels.'
+      ].join('\n');
+      document.querySelector('#copy-status').textContent = '';
+    });
+
+    document.querySelector('#copy').addEventListener('click', async () => {
+      const status = document.querySelector('#copy-status');
+      if (!output.value) { status.textContent = 'Generate an alert first.'; return; }
+      try {
+        await navigator.clipboard.writeText(output.value);
+        status.textContent = 'Sample alert copied.';
+      } catch {
+        output.focus();
+        output.select();
+        status.textContent = 'Select and copy the text above.';
+      }
+    });
+  </script>
+</body>
+</html>
